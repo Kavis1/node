@@ -24,10 +24,40 @@ interface ITorrentBlockerReport {
     };
 }
 
-export class TorrentBlockerReportsResponseModel {
-    public reports: ITorrentBlockerReport[];
+interface IBlacklistReport {
+    actionReport: {
+        blocked: boolean;
+        ip: string;
+        blockDuration: number;
+        willUnblockAt: Date | null;
+        userId: string;
+        processedAt: Date;
+        blockedUrl?: string;
+        blockedIp?: string;
+    };
+    xrayReport: {
+        email: string | null;
+        level: number | null;
+        protocol: string | null;
+        network: string;
+        source: string | null;
+        destination: string;
+        routeTarget: string | null;
+        originalTarget: string | null;
+        inboundTag: string | null;
+        inboundName: string | null;
+        inboundLocal: string | null;
+        outboundTag: string | null;
+        ts: number;
+    };
+}
 
-    constructor(reports: ITorrentBlockerReport[]) {
-        this.reports = reports;
+export class TorrentBlockerReportsResponseModel {
+    public torrentBlockerReports: ITorrentBlockerReport[];
+    public blacklistReports: IBlacklistReport[];
+
+    constructor(torrentBlockerReports: ITorrentBlockerReport[], blacklistReports: IBlacklistReport[] = []) {
+        this.torrentBlockerReports = torrentBlockerReports;
+        this.blacklistReports = blacklistReports;
     }
 }

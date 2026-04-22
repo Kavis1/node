@@ -90,6 +90,7 @@ export class PluginService {
 
             this.syncConnectionDrop(pluginData, sharedMap);
             this.syncTorrentBlocker(pluginData, sharedMap);
+            this.syncBlacklist(pluginData, sharedMap);
 
             await this.syncIngressFilter(pluginData, sharedMap);
             await this.syncEgressFilter(pluginData, sharedMap);
@@ -198,6 +199,26 @@ export class PluginService {
         );
     }
 
+    private syncBlacklist(pluginData: TNodePlugin, sharedMap: Map<string, string[]>): void {
+        if (!pluginData.blacklist) return;
+        if (!pluginData.blacklist.enabled) return;
+
+        const { blockDuration, ignoreLists, blockedUrls, blockedIps } = pluginData.blacklist;
+
+        const ips = this.resolveIpList(ignoreLists.ip ?? [], sharedMap);
+        const users = ignoreLists.userId?.map(String) ?? [];
+
+        this.state.blacklist.setIgnoredIps(ips);
+        this.state.blacklist.setIgnoredUsers(users);
+        this.state.blacklist.setBlockedUrls(blockedUrls ?? []);
+        this.state.blacklist.setBlockedIps(this.resolveIpList(blockedIps ?? [], sharedMap));
+        this.state.blacklist.configure(blockDuration);
+
+        this.logger.log(
+            `[PLUGIN] Blacklist: blockDuration=${blockDuration}s, ${ips.length} ignored IPs, ${users.length} ignored users, ${blockedUrls?.length ?? 0} blocked URLs, ${blockedIps?.length ?? 0} blocked IPs`,
+        );
+    }
+
     private resolveIpList(ips: string[], sharedMap: Map<string, string[]>): string[] {
         return ips.flatMap((ip) => {
             if (ip.startsWith('ext:')) {
@@ -214,15 +235,18 @@ export class PluginService {
 
     public async collectReports(): Promise<ICommandResponse<TorrentBlockerReportsResponseModel>> {
         try {
-            if (!this.state.torrentBlocker.reportsCount) {
-                return { isOk: true, response: new TorrentBlockerReportsResponseModel([]) };
-            }
+            const torrentBlockerReports = this.state.torrentBlocker.reportsCount
+                ? this.state.torrentBlocker.flushReports()
+                : [];
 
-            const reports = this.state.torrentBlocker.flushReports();
-            return { isOk: true, response: new TorrentBlockerReportsResponseModel(reports) };
+            const blacklistReports = this.state.blacklist?.reportsCount
+                ? this.state.blacklist.flushReports()
+                : [];
+
+            return { isOk: true, response: new TorrentBlockerReportsResponseModel(torrentBlockerReports, blacklistReports) };
         } catch (error) {
             this.logger.error(error);
-            return { isOk: true, response: new TorrentBlockerReportsResponseModel([]) };
+            return { isOk: true, response: new TorrentBlockerReportsResponseModel([], []) };
         }
     }
 }

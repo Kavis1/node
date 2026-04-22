@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { TorrentBlockerReportSchema } from '../../../models';
+import { TorrentBlockerReportSchema, BlacklistReportSchema } from '../../../models';
 import { REST_API } from '../../../api';
 
 export namespace CollectReportsCommand {
@@ -8,7 +8,8 @@ export namespace CollectReportsCommand {
 
     export const ResponseSchema = z.object({
         response: z.object({
-            reports: z.array(TorrentBlockerReportSchema),
+            torrentBlockerReports: z.array(TorrentBlockerReportSchema),
+            blacklistReports: z.array(BlacklistReportSchema),
         }),
     });
 
